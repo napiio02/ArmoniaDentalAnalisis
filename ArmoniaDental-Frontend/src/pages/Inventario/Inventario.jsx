@@ -75,6 +75,12 @@ const Inventario = () => {
 	const indicePrimero = (paginaActual - 1) * insumosPorPagina;
 	const insumosActuales = insumosFiltrados.slice(indicePrimero, indicePrimero + insumosPorPagina);
 	const stockBajoCount = insumos.filter((i) => i.activo && i.stock_actual <= i.stock_minimo).length;
+	const proveedoresActivos = new Set(
+		insumos
+			.filter((i) => i.activo && typeof i.proveedor === "string")
+			.map((i) => i.proveedor.trim().replace(/\s+/g, " ").toLocaleLowerCase("es"))
+			.filter(Boolean),
+	).size;
 
 	const getStockColor = (insumo) => {
 		if (insumo.stock_actual <= insumo.stock_minimo) return "text-[#ba1a1a] font-bold";
@@ -269,11 +275,10 @@ const Inventario = () => {
 
 					{/* Stats bento */}
 					{!cargando && !error && (
-						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 							{[
 								{ label: "Total Artículos", value: insumos.length, sub: "+12 este mes", subColor: "text-[#006b5f]", icon: "category", iconColor: "text-[#006686]" },
-								{ label: "Pedidos Pendientes", value: 8, sub: "3 llegan hoy", subColor: "text-[#3f484e]", icon: "shopping_cart", iconColor: "text-[#006686]" },
-								{ label: "Proveedores Activos", value: 14, sub: "Suministro verificado", subColor: "text-[#3f484e]", icon: "local_shipping", iconColor: "text-[#006686]" },
+								{ label: "Proveedores Activos", value: proveedoresActivos, sub: "En artículos activos", subColor: "text-[#3f484e]", icon: "local_shipping", iconColor: "text-[#006686]" },
 								{ label: "Sin Stock", value: insumos.filter(i => i.stock_actual === 0).length, sub: "Acción requerida", subColor: "text-[#ba1a1a] font-semibold", icon: "dangerous", iconColor: "text-[#ba1a1a]", valueColor: "text-[#ba1a1a]" },
 							].map((card) => (
 								<div key={card.label} className="bg-white border border-[#bec8ce] p-4 rounded-xl shadow-sm">
