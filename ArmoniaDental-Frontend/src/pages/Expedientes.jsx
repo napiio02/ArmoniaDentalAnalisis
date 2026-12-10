@@ -1,4 +1,5 @@
 import { apiFetch } from "../services/apiClient";
+import { coincideCedula } from "../busquedaCedula";
 import { useState, useEffect, useRef } from "react";
 import Sidebar from "../components/Sidebar";
 import ModalSubirDocumento from "../components/ModalSubirDocumento";
@@ -150,7 +151,7 @@ const Expedientes = () => {
 
   const pacientesFiltrados = pacientes.filter((p) => {
     const t = busqueda.toLowerCase();
-    return p.nombre?.toLowerCase().includes(t) || p.cedula?.includes(busqueda);
+    return p.nombre?.toLowerCase().includes(t) || coincideCedula(p.cedula, busqueda);
   });
 
   const pacientesAMostrar = pacientesFiltrados.slice(0, pacientesMostrados);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router";
 import { obtenerPacientesConExpediente } from "../../services/pacienteService";
+import { coincideCedula } from "../../busquedaCedula";
 import ModalConfirmarEliminar from "../../components/ModalConfirmarEliminar";
 import OdontogramaChart from "./components/OdontogramaChart";
 import toast, { Toaster } from "react-hot-toast";
@@ -56,9 +57,8 @@ function PatientAutocomplete({
     if (!term) return options.slice(0, 8);
     return options
       .filter((p) => {
-        const cedula = normalizeText(p.cedula || "");
         const nombre = normalizeText(p.nombre || "");
-        return cedula.includes(term) || nombre.includes(term);
+        return coincideCedula(p.cedula, query) || nombre.includes(term);
       })
       .slice(0, 10);
   }, [options, query]);

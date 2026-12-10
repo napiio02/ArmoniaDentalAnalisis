@@ -5,6 +5,7 @@ import CentroNotificaciones, {
   mostrarNotificacion,
 } from "../../components/CentroNotificaciones";
 import { obtenerPacientesConExpediente, toggleActivoPaciente } from "../../services/pacienteService";
+import { coincideCedula } from "../../busquedaCedula";
 
 const POR_PAGINA = 10;
 
@@ -54,7 +55,7 @@ const Pacientes = () => {
       p.nombre?.toLowerCase().includes(term) ||
       p.correo?.toLowerCase().includes(term) ||
       p.telefono?.includes(busqueda) ||
-      p.cedula?.includes(busqueda);
+      coincideCedula(p.cedula, busqueda);
     const matchEstado =
       estadoFiltro === "todo" ||
       (estadoFiltro === "activo" && p.activo) ||
