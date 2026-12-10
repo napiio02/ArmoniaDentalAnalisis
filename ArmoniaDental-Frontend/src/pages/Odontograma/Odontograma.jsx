@@ -14,14 +14,12 @@ import {
   History,
   ClipboardList,
   Search,
+  Filter,
   UserRound,
   Stethoscope,
-  ShieldPlus,
 } from "lucide-react";
-import {
-  FACE_ACTION_IDS,
-  MAIN_LEGEND,
-} from "./data/odontogramaConstants";
+import { MAIN_LEGEND } from "./data/odontogramaConstants";
+import { filtrarDientesParaVista } from "./utils/filtrarDientesParaVista";
 import {
   blankTooth,
   buildBlankTeeth,
@@ -366,6 +364,7 @@ export default function Odontograma() {
     toothNumber: null,
   });
   const [faceActionId, setFaceActionId] = useState("");
+  const [filtrosAcciones, setFiltrosAcciones] = useState([]);
   const [observationModal, setObservationModal] = useState({
     open: false,
     toothNumber: null,
@@ -418,6 +417,7 @@ export default function Odontograma() {
 
   useEffect(() => {
     setEditandoNotas(false);
+    setFiltrosAcciones([]);
   }, [pacienteId, dentadura]);
 
   const patientOptions = useMemo(
@@ -483,31 +483,10 @@ export default function Odontograma() {
     [faceActionId, actionGroups],
   );
 
-  const visibleTeeth = useMemo(() => {
-    const filtered = {};
-    for (const [numero, tooth] of Object.entries(teeth)) {
-      const marks = tooth.marks || [];
-      const ausenteMark = marks.find((mark) => mark.actionId === "ausente");
-      if (ausenteMark) {
-        filtered[numero] = { ...tooth, marks: [ausenteMark] };
-        continue;
-      }
-      if (!faceActionId) {
-        filtered[numero] = { ...tooth, marks };
-        continue;
-      }
-      filtered[numero] = {
-        ...tooth,
-        marks: marks.filter((mark) => {
-          const action = getActionById(mark.actionId, actionGroups);
-          if (!action) return false;
-          if (["whole", "label"].includes(action.type)) return true;
-          return mark.actionId === faceActionId;
-        }),
-      };
-    }
-    return filtered;
-  }, [teeth, faceActionId, actionGroups]);
+  const visibleTeeth = useMemo(
+    () => filtrarDientesParaVista(teeth, filtrosAcciones),
+    [teeth, filtrosAcciones],
+  );
 
   const selectedMarks = useMemo(() => {
     if (!selectedToothData?.marks?.length) return [];
@@ -599,6 +578,12 @@ export default function Odontograma() {
     }));
   }
 
+  function incluirAccionEnVista(actionId) {
+    setFiltrosAcciones((prev) => (
+      prev.length > 0 && !prev.includes(actionId) ? [...prev, actionId] : prev
+    ));
+  }
+
   function getSafeMenuPosition(clientX, clientY, width = 330, height = 520) {
     const margin = 12;
     const x = Math.min(
@@ -652,7 +637,7 @@ export default function Odontograma() {
         type: "error",
         title: "Acción faltante",
         message:
-          "Primero selecciona una acción para aplicar sobre la cara dental.",
+          "Abre el menú de una pieza y selecciona una acción para aplicar sobre la cara dental.",
       });
       return;
     }
@@ -685,6 +670,7 @@ export default function Odontograma() {
       ...prev,
       [toothNumber]: { ...prev[toothNumber], marks: newMarks },
     }));
+    incluirAccionEnVista(action.id);
     registrarCambio();
   }
 
@@ -695,6 +681,7 @@ export default function Odontograma() {
     setSelectedTooth(toothNumber);
     if (["faces", "shape"].includes(action.type)) {
       setFaceActionId(action.id);
+      incluirAccionEnVista(action.id);
       setContextMenu((p) => ({ ...p, open: false }));
       return;
     }
@@ -718,6 +705,7 @@ export default function Odontograma() {
         }
         return siguiente;
       });
+      incluirAccionEnVista(action.id);
       registrarCambio();
       setContextMenu((p) => ({ ...p, open: false }));
       showToast({
@@ -751,6 +739,7 @@ export default function Odontograma() {
       ...prev,
       [toothNumber]: { ...prev[toothNumber], marks: newMarks },
     }));
+    incluirAccionEnVista(action.id);
     registrarCambio();
     setContextMenu((p) => ({ ...p, open: false }));
   }
@@ -1335,53 +1324,83 @@ export default function Odontograma() {
             </div>
           </div>
 
-          {/* Acción para caras */}
+          {/* Filtros de visualización */}
           <div className="rounded-xl border border-[#bec8ce] bg-white p-4">
             <div className="flex items-center gap-2 mb-3">
               <div className="rounded-xl bg-[#dce2f3] p-2 text-[#3f484e]">
-                <ShieldPlus size={18} />
+                <Filter size={18} />
               </div>
               <div>
                 <p className="text-sm font-semibold text-[#151c27]">
-                  Acción para caras
+                  Filtrar odontograma
                 </p>
                 <p className="text-xs text-[#3f484e]">
-                  Luego haz clic en una cara del diente
+                  {filtrosAcciones.length > 0
+                    ? `${filtrosAcciones.length} tipo${filtrosAcciones.length === 1 ? "" : "s"} visible${filtrosAcciones.length === 1 ? "" : "s"}`
+                    : "Mostrando todos los registros"}
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-2">
-              {FACE_ACTION_IDS.map((id) => {
-                const item = getActionById(id, actionGroups);
-                if (!item) return null;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setFaceActionId(item.id)}
-                    disabled={edicionBloqueada}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition text-left ${faceActionId === item.id ? "border-[#006686] bg-[#7dd3fc20]" : "border-[#bec8ce] hover:bg-[#f0f3ff]"}`}
-                  >
-                    <span
-                      className="w-3 h-3 rounded-full border border-gray-300"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-sm text-[#151c27]">{item.label}</span>
-                  </button>
-                );
-              })}
-              {faceActionId && (
-                <button
-                  type="button"
-                  onClick={() => setFaceActionId("")}
-                  disabled={edicionBloqueada}
-                  className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-[#bec8ce] text-xs font-semibold text-[#3f484e] hover:bg-[#f0f3ff] disabled:opacity-60"
-                >
-                  <X size={14} /> Cancelar acción activa
-                </button>
-              )}
+            <p className="text-xs text-[#3f484e] mb-3">
+              Selecciona uno o varios tipos. Esto solo cambia la vista; los registros se conservan.
+            </p>
+            <div className="max-h-72 overflow-y-auto pr-1 space-y-3">
+              {actionGroups.map((group) => (
+                <div key={group.group}>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#3f484e] mb-1">
+                    {group.group}
+                  </p>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {group.items.map((item) => {
+                      const activo = filtrosAcciones.includes(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-pressed={activo}
+                          onClick={() => setFiltrosAcciones((prev) => (
+                            prev.includes(item.id)
+                              ? prev.filter((id) => id !== item.id)
+                              : [...prev, item.id]
+                          ))}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition text-left ${activo ? "border-[#006686] bg-[#7dd3fc20]" : "border-[#bec8ce] hover:bg-[#f0f3ff]"}`}
+                        >
+                          <span
+                            className="w-3 h-3 rounded-full border border-gray-300 shrink-0"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="text-sm text-[#151c27]">{item.label}</span>
+                          {activo && <span className="ml-auto text-xs font-bold text-[#006686]">✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setFiltrosAcciones([])}
+              disabled={filtrosAcciones.length === 0}
+              className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-[#bec8ce] text-xs font-semibold text-[#3f484e] hover:bg-[#f0f3ff] disabled:opacity-50"
+            >
+              <X size={14} /> Quitar filtros
+            </button>
           </div>
+
+          {currentFaceAction && (
+            <div className="rounded-xl border border-[#006686]/20 bg-[#7dd3fc20] p-4 text-sm text-[#151c27]">
+              <p className="font-semibold">Acción activa para caras: {currentFaceAction.label}</p>
+              <p className="mt-1 text-xs text-[#3f484e]">Haz clic en una cara para registrarla.</p>
+              <button
+                type="button"
+                onClick={() => setFaceActionId("")}
+                className="mt-2 text-xs font-semibold text-[#006686] hover:underline"
+              >
+                Cancelar acción activa
+              </button>
+            </div>
+          )}
 
           {/* Pieza seleccionada */}
           <div className="rounded-xl border border-[#bec8ce] bg-white p-4">
