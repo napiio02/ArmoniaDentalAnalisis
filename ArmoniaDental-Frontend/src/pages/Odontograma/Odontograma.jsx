@@ -347,6 +347,7 @@ export default function Odontograma() {
   const [cargaOdontogramaFallida, setCargaOdontogramaFallida] = useState(false);
   const [documentos, setDocumentos] = useState({ permanente: null, temporal: null });
   const [notasPorDenticion, setNotasPorDenticion] = useState({ permanente: "", temporal: "" });
+  const [editandoNotas, setEditandoNotas] = useState(false);
   const [conteosCambios, setConteosCambios] = useState({ permanente: 0, temporal: 0 });
   const [actionGroups, setActionGroups] = useState([]);
   const [cargandoAcciones, setCargandoAcciones] = useState(true);
@@ -395,6 +396,8 @@ export default function Odontograma() {
   const hasUnsavedChanges = cambiosReales.permanente || cambiosReales.temporal;
   const pendingCount = conteosCambios.permanente + conteosCambios.temporal;
   const notasGenerales = notasPorDenticion[dentadura];
+  const notasGuardadas = documentos[dentadura]?.notas_generales || "";
+  const notasModificadas = notasGenerales !== notasGuardadas;
   const edicionBloqueada = !pacienteId || cargandoOdontograma || cargandoAcciones || guardando
     || cargaOdontogramaFallida || Boolean(errorAcciones);
   const blocker = useBlocker(({ nextLocation }) => (
@@ -412,6 +415,10 @@ export default function Odontograma() {
         : siguiente;
     });
   }, [cambiosReales.permanente, cambiosReales.temporal]);
+
+  useEffect(() => {
+    setEditandoNotas(false);
+  }, [pacienteId, dentadura]);
 
   const patientOptions = useMemo(
     () => buildPatientOptions(pacientes),
@@ -841,6 +848,7 @@ export default function Odontograma() {
       setSelectedTooth(null);
       setDocumentos((prev) => ({ ...prev, [dentadura]: guardadoServidor }));
       setNotasPorDenticion((prev) => ({ ...prev, [dentadura]: guardadoServidor.notas_generales || "" }));
+      setEditandoNotas(false);
       setConteosCambios((prev) => ({ ...prev, [dentadura]: 0 }));
       setFaceActionId("");
 
@@ -927,6 +935,7 @@ export default function Odontograma() {
       setTeeth((prev) => ({ ...prev, ...(guardadoServidor.teeth || {}) }));
       setDocumentos((prev) => ({ ...prev, [dentadura]: guardadoServidor }));
       setNotasPorDenticion((prev) => ({ ...prev, [dentadura]: guardadoServidor.notas_generales || "" }));
+      setEditandoNotas(false);
       setConteosCambios((prev) => ({ ...prev, [dentadura]: 0 }));
       setGuardado(true);
       showToast({
@@ -989,6 +998,7 @@ export default function Odontograma() {
       });
       setDocumentos((prev) => ({ ...prev, [dentadura]: documento }));
       setNotasPorDenticion((prev) => ({ ...prev, [dentadura]: documento?.notas_generales || "" }));
+      setEditandoNotas(false);
       setConteosCambios((prev) => ({ ...prev, [dentadura]: 0 }));
       setSelectedTooth(null);
       setFaceActionId("");
@@ -1529,18 +1539,66 @@ export default function Odontograma() {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-4">
             {/* Notas generales */}
             <div className="bg-white border border-[#bec8ce] rounded-xl p-4 shadow-sm xl:col-span-1">
-              <p className="text-sm font-semibold text-[#151c27] mb-2 flex items-center gap-2">
-                <ClipboardList size={16} className="text-[#006686]" />
-                Notas generales
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <p className="text-sm font-semibold text-[#151c27] flex items-center gap-2">
+                  <ClipboardList size={16} className="text-[#006686]" />
+                  Notas generales
+                </p>
+                {!editandoNotas && (
+                  <button
+                    type="button"
+                    onClick={() => setEditandoNotas(true)}
+                    disabled={edicionBloqueada}
+                    className="text-xs font-semibold text-[#006686] hover:underline disabled:opacity-50"
+                  >
+                    {notasModificadas ? "Continuar edición" : "Editar notas"}
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-[#3f484e] mb-3">
+                Corresponden a toda la dentición {dentadura} de este paciente, no a la pieza seleccionada.
               </p>
-              <textarea
-                className="w-full h-32 text-sm px-4 py-3 border border-[#bec8ce] rounded-xl focus:outline-none focus:border-[#006686] resize-none bg-white text-[#151c27]"
-                placeholder="Observaciones generales del odontograma..."
-                value={notasGenerales}
-                onChange={(e) => handleNotasGeneralesChange(e.target.value)}
-                maxLength={2000}
-                disabled={edicionBloqueada}
-              />
+              {editandoNotas ? (
+                <div>
+                  <textarea
+                    aria-label={`Notas generales de la dentición ${dentadura}`}
+                    className="w-full h-32 text-sm px-4 py-3 border border-[#bec8ce] rounded-xl focus:outline-none focus:border-[#006686] resize-none bg-white text-[#151c27]"
+                    placeholder="Observaciones generales del odontograma..."
+                    value={notasGenerales}
+                    onChange={(e) => handleNotasGeneralesChange(e.target.value)}
+                    maxLength={2000}
+                    disabled={edicionBloqueada}
+                  />
+                  <div className="flex flex-wrap justify-end gap-2 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotasPorDenticion((prev) => ({ ...prev, [dentadura]: notasGuardadas }));
+                        setEditandoNotas(false);
+                      }}
+                      disabled={edicionBloqueada}
+                      className="px-3 py-1.5 text-xs font-semibold text-[#3f484e] border border-[#bec8ce] rounded-full hover:bg-[#f0f3ff] disabled:opacity-50"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveGeneral}
+                      disabled={edicionBloqueada || !notasModificadas}
+                      className="px-3 py-1.5 text-xs font-semibold text-white bg-[#006686] rounded-full hover:opacity-90 disabled:opacity-50"
+                    >
+                      Guardar cambios
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="min-h-32 rounded-xl border border-[#bec8ce] bg-[#f9f9ff] px-4 py-3 text-sm text-[#3f484e] whitespace-pre-wrap break-words">
+                  {notasGenerales.trim() || "Sin notas generales registradas."}
+                </div>
+              )}
+              {notasModificadas && (
+                <p className="mt-2 text-xs font-semibold text-[#855300]">Cambios sin guardar.</p>
+              )}
             </div>
 
             {/* Leyenda */}

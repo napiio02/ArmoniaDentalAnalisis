@@ -162,9 +162,9 @@ export default function OdontogramaResumen({ pacienteId, expedienteId }) {
           </div>
 
           {/* Notas generales */}
-          {(odontogramaPerm?.notas_generales || odontogramaTemp?.notas_generales) && (
+          {(tab === "permanente" ? odontogramaPerm : odontogramaTemp)?.notas_generales && (
             <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-              <p className="text-xs font-semibold text-gray-500 mb-1">Notas generales</p>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Notas generales de la dentición {tab}</p>
               <p className="text-sm text-gray-700">
                 {(tab === "permanente" ? odontogramaPerm : odontogramaTemp)?.notas_generales}
               </p>
