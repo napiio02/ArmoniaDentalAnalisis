@@ -9,8 +9,8 @@ import {
   anularAbono,
 } from "../controllers/ProcedimientoController.js";
 
-// Información de cobros del paciente: solo profesionales (igual que el expediente)
-const autorizar = autorizarRoles("Admin", "Dentista");
+// Los cobros forman parte del Historial Clínico y los gestionan sus tres roles.
+const autorizar = autorizarRoles("Admin", "Dentista", "Asistente Dental");
 
 export const ProcedimientosRoutes = (app) => {
   const version = process.env.VERSION || "v1";

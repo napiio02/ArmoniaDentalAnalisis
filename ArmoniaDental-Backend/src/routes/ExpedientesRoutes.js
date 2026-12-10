@@ -2,7 +2,7 @@ import { verifyToken } from "../middlewares/VerifyToken.js";
 import { autorizarRoles } from "../middlewares/AutorizarRoles.js";
 import { obtenerExpedientesPorPaciente } from "../controllers/ExpedienteController.js";
 
-const autorizarProfesional = autorizarRoles("Admin", "Dentista");
+const autorizarHistorial = autorizarRoles("Admin", "Dentista", "Asistente Dental");
 
 export const ExpedientesRoutes = (app) => {
   const version = process.env.VERSION || "v1";
@@ -10,7 +10,7 @@ export const ExpedientesRoutes = (app) => {
   app.get(
     `/${version}/pacientes/:paciente_id/expedientes`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     obtenerExpedientesPorPaciente
   );
 };

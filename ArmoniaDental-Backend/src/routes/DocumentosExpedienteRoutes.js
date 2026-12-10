@@ -11,7 +11,7 @@ import {
   descargarDocumentoAnotado,
 } from "../controllers/DocumentoExpedienteController.js";
 
-const autorizarProfesional = autorizarRoles("Admin", "Dentista");
+const autorizarHistorial = autorizarRoles("Admin", "Dentista", "Asistente Dental");
 
 export const DocumentosExpedienteRoutes = (app) => {
   const version = process.env.VERSION || "v1";
@@ -19,44 +19,44 @@ export const DocumentosExpedienteRoutes = (app) => {
   app.post(
     `/${version}/expedientes/:id/documentos`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     subirArchivo("archivo"),
     subirDocumento
   );
   app.get(
     `/${version}/expedientes/:id/documentos`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     obtenerDocumentosPorExpediente
   );
   app.get(
     `/${version}/documentos/:id/descargar`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     descargarDocumento
   );
   app.get(
     `/${version}/documentos/:id/ver`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     verDocumento
   );
   app.patch(
     `/${version}/documentos/:id/anotaciones`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     guardarAnotaciones
   );
   app.delete(
     `/${version}/documentos/:id`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     eliminarDocumento
   );
   app.post(
     `/${version}/documentos/:id/descargar-anotado`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     descargarDocumentoAnotado
   );
 };

@@ -19,7 +19,7 @@ export function Harness({ ruta = "/citas" }) {
     <Location />
     <Routes>
       <Route path="/login" element={<p id="pantalla">Login</p>} />
-      {["/", "/citas", "/pacientes", "/control-marcas", "/administracion/usuarios", "/comprobantes", "/reportes"].map((ruta) =>
+      {["/", "/citas", "/pacientes", "/expedientes", "/odontograma", "/control-marcas", "/administracion/usuarios", "/comprobantes", "/reportes"].map((ruta) =>
         <Route key={ruta} path={ruta} element={<ProtectedRoute><Page nombre={ruta} /></ProtectedRoute>} />)}
     </Routes>
   </AuthProvider></MemoryRouter>;

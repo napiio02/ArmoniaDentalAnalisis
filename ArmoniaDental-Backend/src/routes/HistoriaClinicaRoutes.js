@@ -5,11 +5,7 @@ import {
   obtenerHistoriaClinicaPorPaciente,
 } from "../controllers/HistoriaClinicaController.js";
 
-// Solo profesionales pueden VER la historia clínica
-const autorizarProfesional = autorizarRoles("Admin", "Dentista");
-
-// La Asistente Dental también puede REGISTRARLA (al crear un paciente nuevo)
-const autorizarRegistro = autorizarRoles("Admin", "Dentista", "Asistente Dental");
+const autorizarHistorial = autorizarRoles("Admin", "Dentista", "Asistente Dental");
 
 export const HistoriaClinicaRoutes = (app) => {
   const version = process.env.VERSION || "v1";
@@ -17,13 +13,13 @@ export const HistoriaClinicaRoutes = (app) => {
   app.post(
     `/${version}/pacientes/:paciente_id/historia-clinica`,
     verifyToken,
-    autorizarRegistro,
+    autorizarHistorial,
     crearHistoriaClinica
   );
   app.get(
     `/${version}/pacientes/:paciente_id/historia-clinica`,
     verifyToken,
-    autorizarProfesional,
+    autorizarHistorial,
     obtenerHistoriaClinicaPorPaciente
   );
 };

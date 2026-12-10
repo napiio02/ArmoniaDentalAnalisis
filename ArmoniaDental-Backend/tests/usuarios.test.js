@@ -23,6 +23,7 @@ import { CitasRoutes } from "../src/routes/CitasRoutes.js";
 import { DocumentosExpedienteRoutes } from "../src/routes/DocumentosExpedienteRoutes.js";
 import { ExpedientesRoutes } from "../src/routes/ExpedientesRoutes.js";
 import { HistoriaClinicaRoutes } from "../src/routes/HistoriaClinicaRoutes.js";
+import { ProcedimientosRoutes } from "../src/routes/ProcedimientosRoutes.js";
 import { OdontogramaRoutes } from "../src/routes/Odontograma/OdontogramaRoutes.js";
 import { MarcaRoutes } from "../src/routes/MarcaRoutes.js";
 import { ComprobantesRoutes } from "../src/routes/ComprobantesRoutes.js";
@@ -139,7 +140,7 @@ test("Seguridad y Administración a través de HTTP", async (t) => {
     app[method](path, ...handlers.slice(0, -1), (req, res) => res.json({ autorizado: true, rol: req.user.rol }));
   }]));
   for (const rutas of [InsumosRoutes, PacientesRoutes, CitasRoutes, DocumentosExpedienteRoutes, ExpedientesRoutes,
-    HistoriaClinicaRoutes, OdontogramaRoutes, ComprobantesRoutes, ReportesRoutes]) rutas(registrar);
+    HistoriaClinicaRoutes, ProcedimientosRoutes, OdontogramaRoutes, ComprobantesRoutes, ReportesRoutes]) rutas(registrar);
   // Marca controllers have additional business permissions; tested separately below.
   MarcaRoutes(app);
   const server = app.listen(0, "127.0.0.1"); await new Promise((resolve) => server.once("listening", resolve));
@@ -209,6 +210,10 @@ test("Seguridad y Administración a través de HTTP", async (t) => {
       const ruta = path.replace(/^\/v1/, "").replace(/:id/g, admin._id);
       assert.equal((await request(ruta, method, method === "GET" ? undefined : {}, staff[1].cookie)).status, 403);
       for (const cookie of [cookieAdmin, staff[0].cookie]) assert.equal((await request(ruta, method, method === "GET" ? undefined : {}, cookie)).status, 200);
+    }
+    for (const { path, method } of privadas.filter((r) => /\/(expedientes|historia-clinica|documentos|procedimientos)(?:\/|$)/.test(r.path))) {
+      const ruta = path.replace(/^\/v1/, "").replace(/:[A-Za-z_]+/g, admin._id);
+      assert.equal((await request(ruta, method, method === "GET" ? undefined : {}, staff[1].cookie)).status, 200, `${method} ${path}`);
     }
     for (const cookie of [cookieAdmin, ...staff.map((u) => u.cookie)]) assert.equal((await request("/insumos", "GET", undefined, cookie)).status, 200);
   });

@@ -12,7 +12,7 @@ const storage = () => {
     removeItem: (key) => map.delete(key), clear: () => map.clear() };
 };
 test("matriz de rutas y última ruta por usuario", () => {
-  const comunes = ["/", "/citas", "/pacientes", "/inventario", "/control-marcas", "/reportes", "/odontograma", "/expedientes"];
+  const comunes = ["/", "/citas", "/pacientes", "/inventario", "/control-marcas", "/reportes", "/expedientes"];
   for (const rol of ["Admin", "Dentista", "Asistente Dental"]) {
     const usuario = { _id: "1", rol };
     assert.ok(comunes.every((ruta) => puedeAcceder(usuario, ruta)));
@@ -20,6 +20,7 @@ test("matriz de rutas y última ruta por usuario", () => {
       assert.equal(puedeAcceder(usuario, ruta), rol === "Admin");
     }
     assert.equal(puedeAcceder(usuario, "/comprobantes?pagina=1"), rol !== "Asistente Dental");
+    assert.equal(puedeAcceder(usuario, "/odontograma"), rol !== "Asistente Dental");
   }
   assert.equal(puedeAcceder({ rol: "Desconocido" }, "/"), false);
   const almacen = storage(), usuario = { _id: "1", rol: { nombre: "Dentista" } };
@@ -81,11 +82,13 @@ test("rutas, Sidebar y sesiones con componentes reales de React", async (t) => {
     assert.match(popup().join(""), /Acceso denegado/);
     await desmontar();
   });
-  await t.test("Asistente: ambas opciones ocultas; recarga en URL prohibida conserva última ruta", async () => {
+  await t.test("Asistente: historial permitido y otros módulos restringidos", async () => {
     rol = "Asistente Dental"; await montar("/comprobantes");
     assert.equal(rutaActual(), "/citas"); assert.deepEqual(pantalla(), ["/citas"]);
     await abrirAdmin(); assert.equal(links().includes("/comprobantes"), false); assert.equal(links().includes("/administracion/usuarios"), false);
     await act(async () => control.navigate("/administracion/usuarios")); assert.equal(rutaActual(), "/citas");
+    await act(async () => control.navigate("/expedientes")); assert.deepEqual(pantalla(), ["/expedientes"]);
+    await act(async () => control.navigate("/odontograma")); assert.equal(rutaActual(), "/expedientes");
     await desmontar();
   });
   await t.test("Admin: opciones visibles y menú activo tras entrar directamente", async () => {

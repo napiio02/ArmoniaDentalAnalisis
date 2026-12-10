@@ -172,8 +172,8 @@ test("dos abonos al mismo tiempo no pueden superar el saldo", async (t) => {
   await rechaza(registrarAbonoService(p._id, { fecha: hoy, monto: 30000 }, DRA), /mayor al saldo pendiente \(₡10\s?000,00\)/);
 });
 
-test("rutas: solo Admin y Dentista", async () => {
+test("rutas: Admin, Dentista y Asistente Dental", async () => {
   const fuente = await import("node:fs").then((fs) => fs.readFileSync(new URL("../src/routes/ProcedimientosRoutes.js", import.meta.url), "utf8"));
-  assert.match(fuente, /autorizarRoles\("Admin", "Dentista"\)/);
+  assert.match(fuente, /autorizarRoles\("Admin", "Dentista", "Asistente Dental"\)/);
   assert.equal((fuente.match(/verifyToken, autorizar,/g) || []).length, 6);
 });
